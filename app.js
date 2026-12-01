@@ -78,13 +78,44 @@ const S = {
   raw: ''
 };
 
+/**
+ * Query one element, optionally scoped to a root.
+ * @param {string} sel - CSS selector
+ * @param {ParentNode} [root] - search scope (defaults to document)
+ * @returns {Element|null} first match
+ */
+
 const $ = (sel, root) => (root || document).querySelector(sel);
+/**
+ * Query all matching elements as an array.
+ * @param {string} sel - CSS selector
+ * @param {ParentNode} [root] - search scope (defaults to document)
+ * @returns {Element[]} matches
+ */
+
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+/**
+ * HTML-escape a value for safe interpolation into markup.
+ * @param {*} s - value to escape (null/undefined become empty string)
+ * @returns {string} escaped HTML-safe string
+ */
+
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
   { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
 ));
 
+/**
+ * Resolve the currently selected genre, preferring the story's genre once
+ * generation has started, else the setup selection. Falls back to GENRES[0].
+ * @returns {object} the GENRES record
+ */
+
 function genre(){ return GENRES.find(g => g.id === (S.story ? S.story.genreId : S.genreId)) || GENRES[0]; }
+
+/**
+ * Persist cfg, brief, genre, theme and the in-progress story to localStorage.
+ * Swallows quota/privacy errors — the session still works without storage.
+ */
 
 function save(){
   try {
@@ -93,6 +124,11 @@ function save(){
     }));
   } catch(e) { /* storage full or blocked — the session still works */ }
 }
+
+/**
+ * Restore persisted state from localStorage, merging over the defaults.
+ * Flags S.error when the last saved page is unfinished (stream cut off).
+ */
 
 function load(){
   let d = null;
@@ -117,6 +153,13 @@ function load(){
  * ------------------------------------------------------------------ */
 // Accepts a bare host, host + /vN, or a full /chat/completions URL and
 // normalizes to the OpenAI chat-completions endpoint.
+/**
+ * Normalize a user-entered base URL into an OpenAI chat-completions URL.
+ * Accepts a bare host, host + /vN, or a full /chat/completions URL.
+ * @param {string} raw - user input
+ * @returns {string} chat-completions endpoint URL, or '' for empty input
+ */
+
 function resolveEndpoint(raw){
   let u = String(raw || '').trim().replace(/\s+/g, '');
   if(!u) return '';
@@ -125,9 +168,20 @@ function resolveEndpoint(raw){
   if(/\/v\d+[a-z0-9]*$/i.test(u)) return u + '/chat/completions';
   return u + '/v1/chat/completions';
 }
+/**
+ * Derive the /models listing URL for the configured endpoint.
+ * @returns {string} models endpoint URL
+ */
+
 function modelsEndpoint(){
   return resolveEndpoint(S.cfg.baseUrl).replace(/\/chat\/completions$/i, '') + '/models';
 }
+/**
+ * Build request headers, adding a Bearer Authorization header when a key is set.
+ * @param {object} cfg - config object with apiKey
+ * @returns {object} headers for fetch()
+ */
+
 function authHeaders(cfg){
   const h = { 'Content-Type':'application/json' };
   if(cfg.apiKey && cfg.apiKey.trim()) h.Authorization = 'Bearer ' + cfg.apiKey.trim();
@@ -136,6 +190,13 @@ function authHeaders(cfg){
 
 // TypeError from fetch almost always means DNS/CORS/offline — surface a
 // friendlier message than the raw "Failed to fetch".
+/**
+ * Map a thrown error to a user-facing message; TypeError usually means
+ * DNS/CORS/offline so a friendlier string than "Failed to fetch" is used.
+ * @param {*} err - thrown error
+ * @returns {string} localized message
+ */
+
 function describeFetchError(err){
   if(err && err.name === 'AbortError') return t('err.stopped');
   if(err && err.status) return err.message;
@@ -144,6 +205,16 @@ function describeFetchError(err){
   }
   return (err && err.message) || t('err.generic');
 }
+
+/**
+ * POST a chat-completions request and return the assistant text.
+ * Handles both SSE streaming (via opts.onDelta) and plain JSON responses.
+ * @param {Array} messages - OpenAI-style {role, content} messages
+ * @param {object} [opts] - cfg override, maxTokens, stream flag, signal, onDelta
+ * @param {function} [opts.onDelta] - called with accumulated text on each delta
+ * @returns {Promise<string>} full assistant reply
+ * @throws {Error} localized message on missing URL, HTTP error, non-JSON or empty reply
+ */
 
 async function chat(messages, opts){
   opts = opts || {};
@@ -246,6 +317,12 @@ async function chat(messages, opts){
 /* ------------------------------------------------------------------ *
  * Prompting
  * ------------------------------------------------------------------ */
+/**
+ * Build the narrator system prompt: identity guardrails, genre/tone/rating,
+ * brief seeds and the strict TITLE/STORY/OPTIONS output contract.
+ * @returns {string} system message content
+ */
+
 function systemPrompt(){
   const g = genre();
   const b = S.brief;
@@ -283,6 +360,12 @@ function systemPrompt(){
   ].join('\n');
 }
 
+/**
+ * Assemble the chat message list: system prompt plus a sliding context window
+ * of recent pages (full prose for the last 4, decision summaries for older).
+ * @returns {Array} messages array for chat()
+ */
+
 function buildMessages(){
   const msgs = [{ role:'system', content:systemPrompt() }];
   const pages = S.story.pages.filter(p => p && p.prose);
@@ -315,6 +398,12 @@ function buildMessages(){
 /* ------------------------------------------------------------------ *
  * Parsing
  * ------------------------------------------------------------------ */
+/**
+ * Remove markdown noise (BOM, code fences, bold markers) from a model reply.
+ * @param {string} t - raw reply text
+ * @returns {string} cleaned text
+ */
+
 function stripMarkdown(t){
   return String(t || '')
     .replace(/^\uFEFF/, '')
@@ -325,6 +414,13 @@ function stripMarkdown(t){
 
 // Find a "LABEL:" marker tolerating markdown/quote prefixes the model
 // sometimes adds. Returns the span after the colon for slicing.
+/**
+ * Find a "LABEL:" marker tolerating markdown/quote prefixes the model adds.
+ * @param {string} text - reply text
+ * @param {string} name - label name (e.g. 'TITLE')
+ * @returns {{start:number,end:number}|null} span of the label; end is just past the colon
+ */
+
 function findLabel(text, name){
   const re = new RegExp('(?:^|\\n)[ \\t>*#]*' + name + '[ \\t]*:', 'i');
   const m = re.exec(text);
@@ -336,6 +432,13 @@ function findLabel(text, name){
 // Tolerant parser for the TITLE/STORY/OPTIONS contract: models drift the
 // labels (missing colons, markdown, bullets), so each section falls back
 // to "everything up to the next known label" rather than failing.
+/**
+ * Tolerant parser for the TITLE/STORY/OPTIONS contract. Each section falls
+ * back to "everything up to the next known label" when the model drifts.
+ * @param {string} raw - raw model reply
+ * @returns {{title:string, story:string, options:string[]}} parsed page (max 4 options)
+ */
+
 function parsePage(raw){
   const text = stripMarkdown(raw);
   const ti = findLabel(text, 'TITLE');
@@ -381,9 +484,21 @@ function parsePage(raw){
  * ------------------------------------------------------------------ */
 // Display names/blurbs are translated; the English g.name/g.blurb stay what
 // the AI prompt receives (systemPrompt uses them verbatim).
+/**
+ * Localized genre name for display; the English g.name remains the AI seed.
+ * @param {object} g - GENRES record
+ * @returns {string} translated name
+ */
+
 function genreDisplayName(g){
   return t('genre.' + (g && g.id || 'fantasy') + '.name');
 }
+/**
+ * Localized genre blurb for display; the English g.blurb remains the AI seed.
+ * @param {object} g - GENRES record
+ * @returns {string} translated blurb
+ */
+
 function genreDisplayBlurb(g){
   return t('genre.' + (g && g.id || 'fantasy') + '.blurb');
 }
@@ -391,9 +506,20 @@ const TONE_KEYS = {
   'Cinematic':'tone.cinematic', 'Grim':'tone.grim', 'Whimsical':'tone.whimsical',
   'Suspenseful':'tone.suspenseful', 'Cozy':'tone.cozy', 'Heroic':'tone.heroic'
 };
+/**
+ * Localized tone-chip label; unknown values pass through unchanged.
+ * @param {string} v - English tone value stored in the brief
+ * @returns {string} translated label or v
+ */
+
 function toneLabel(v){
   return TONE_KEYS[v] ? t(TONE_KEYS[v]) : v;
 }
+
+/**
+ * Render the genre radio grid and the active-genre readout.
+ * Side effect: rewrites #genreGrid innerHTML.
+ */
 
 function renderGenres(){
   $('#genreGrid').innerHTML = GENRES.map(g => (
@@ -406,6 +532,12 @@ function renderGenres(){
   const active = GENRES.find(g => g.id === S.genreId);
   $('#genreName').textContent = active ? genreDisplayName(active) : t('genre.fantasy.name');
 }
+
+/**
+ * Render tone chips and populate the brief inputs from S.brief, resetting an
+ * unrecognized saved rating to the default.
+ * Side effect: rewrites DOM controls.
+ */
 
 function renderBrief(){
   $('#toneChips').innerHTML = TONES.map(tone => (
@@ -421,6 +553,11 @@ function renderBrief(){
   rating.value = S.brief.rating;
 }
 
+/**
+ * Apply the light/dark theme: <html data-theme>, theme-color meta and the
+ * theme button's label/tooltip.
+ */
+
 function applyTheme(){
   const light = S.theme === 'light';
   document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
@@ -433,6 +570,11 @@ function applyTheme(){
     btn.setAttribute('title', label);
   }
 }
+
+/**
+ * Sync the header chrome with endpoint configuration state: status pill,
+ * settings/connect buttons and the Begin button's disabled flag.
+ */
 
 function renderHeader(){
   const configured = !!(S.cfg.baseUrl && S.cfg.model);
@@ -450,10 +592,21 @@ function renderHeader(){
 /* ------------------------------------------------------------------ *
  * Rendering — reader
  * ------------------------------------------------------------------ */
+/**
+ * Return the last page of the current story, or null when there is no story.
+ * @returns {object|null} current page record
+ */
+
 function currentPage(){
   if(!S.story || !S.story.pages.length) return null;
   return S.story.pages[S.story.pages.length - 1];
 }
+
+/**
+ * Escape page prose and split it into <p> blocks on blank lines.
+ * @param {string} text - page prose
+ * @returns {string} HTML markup
+ */
 
 function paragraphs(text){
   return String(text || '').trim().split(/\n{2,}/).map(p => (
@@ -464,10 +617,21 @@ function paragraphs(text){
 const skeletonHtml = '<div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
 
 let rafId = 0;
+/**
+ * Coalesce renderReader calls to one per animation frame so streaming deltas
+ * don't thrash the DOM.
+ */
+
 function scheduleRender(){
   if(rafId) return;
   rafId = requestAnimationFrame(() => { rafId = 0; renderReader(); });
 }
+
+/**
+ * Render the reader view for the current page: kicker, title, choice echo,
+ * prose (or skeleton while generating), writer banner, error banner and
+ * option buttons. Switches back to setup when there is no story.
+ */
 
 function renderReader(){
   const page = currentPage();
@@ -536,6 +700,11 @@ function renderReader(){
   document.title = (page.title ? page.title + ' · ' : '') + 'Gamebook AI';
 }
 
+/**
+ * Toggle between the setup and reader views and scroll to top.
+ * @param {'setup'|'reader'} which - view to show
+ */
+
 function showView(which){
   $('#setupView').hidden = which !== 'setup';
   $('#readerView').hidden = which !== 'reader';
@@ -546,6 +715,13 @@ function showView(which){
  * Generation
  * ------------------------------------------------------------------ */
 const REPAIR_INSTRUCTION = 'Your previous reply did not match the required FORMAT. Reply again with the same page, in exactly this format: a line "TITLE: …", then "STORY:" and the prose, then "OPTIONS:" followed by exactly three numbered choices. No other text.';
+
+/**
+ * Generate (or regenerate) the next story page: pushes a blank page, streams
+ * the reply with live partial parsing, runs a repair pass when fewer than 2
+ * options come back, and persists the result. Updates S.busy/S.error.
+ * @param {boolean} reuse - true to rewrite the last page instead of appending
+ */
 
 async function generatePage(reuse){
   if(!S.story || S.busy) return;
@@ -626,6 +802,12 @@ async function generatePage(reuse){
   }
 }
 
+/**
+ * Record the player's option pick on the current page, persist, and generate
+ * the next page.
+ * @param {number} index - chosen option index
+ */
+
 async function choose(index){
   if(S.busy || !S.story) return;
   const page = currentPage();
@@ -636,6 +818,11 @@ async function choose(index){
   save();
   await generatePage(false);
 }
+
+/**
+ * Begin a new adventure from the setup view: requires a configured endpoint,
+ * aborts any in-flight generation, creates a fresh story and generates page 1.
+ */
 
 function startStory(){
   if(!S.cfg.baseUrl || !S.cfg.model){
@@ -649,6 +836,11 @@ function startStory(){
   showView('reader');
   generatePage(false);
 }
+
+/**
+ * Pop the last page (the abandoned branch) so the player can re-decide.
+ * Clears the recorded choice so it isn't fed back as taken, aborts generation.
+ */
 
 function goBack(){
   if(!S.story || S.story.pages.length <= 1) return;
@@ -667,6 +859,11 @@ function goBack(){
   renderReader();
 }
 
+/**
+ * Abandon the current story after confirmation, abort generation, clear state
+ * and return to the setup view.
+ */
+
 function newStory(){
   const hasStory = S.story && S.story.pages.length;
   if(hasStory && !window.confirm(t('confirm.newStory'))) return;
@@ -683,6 +880,11 @@ function newStory(){
 /* ------------------------------------------------------------------ *
  * Settings
  * ------------------------------------------------------------------ */
+/**
+ * Populate the settings sheet from S.cfg and show it, focusing the URL field.
+ * Side effect: shows #settingsSheet.
+ */
+
 function openSettings(){
   const form = $('#settingsForm');
   $('#cfgUrl').value = S.cfg.baseUrl || '';
@@ -702,15 +904,29 @@ function openSettings(){
   setTimeout(() => $('#cfgUrl').focus(), 60);
 }
 
+/**
+ * Hide the settings sheet.
+ */
+
 function closeSettings(){
   $('#settingsSheet').hidden = true;
   delete $('#settingsForm').dataset.open;
 }
 
+/**
+ * Show the resolved chat-completions URL for whatever is typed in the URL field.
+ */
+
 function updateResolved(){
   const url = $('#cfgUrl').value.trim();
   $('#cfgResolved').textContent = url ? resolveEndpoint(url) : '—';
 }
+
+/**
+ * Read the settings form into a config object; prepends https:// to bare
+ * hostnames so users can paste "host/v1" directly.
+ * @returns {object} cfg-shaped {baseUrl, apiKey, model, temperature}
+ */
 
 function readSettingsForm(){
   let url = $('#cfgUrl').value.trim();
@@ -724,11 +940,22 @@ function readSettingsForm(){
   };
 }
 
+/**
+ * Show a test/list result message with an ok/bad styling class.
+ * @param {string} msg - message text
+ * @param {'ok'|'bad'|string} [kind] - styling class suffix
+ */
+
 function setTest(msg, kind){
   const el = $('#testResult');
   el.textContent = msg;
   el.className = 'testResult' + (kind ? ' ' + kind : '');
 }
+
+/**
+ * Send a one-word probe request with the form's (unsaved) config and report
+ * success or the mapped error in the test-result line.
+ */
 
 async function testConnection(){
   const cfg = readSettingsForm();
@@ -747,6 +974,11 @@ async function testConnection(){
     setTest(describeFetchError(err), 'bad');
   }
 }
+
+/**
+ * Query the endpoint's /models list and render clickable model-id chips.
+ * Reports failures via the test-result line.
+ */
 
 async function fetchModels(){
   const cfg = readSettingsForm();
@@ -784,6 +1016,12 @@ async function fetchModels(){
  * Toast
  * ------------------------------------------------------------------ */
 let toastTimer = 0;
+/**
+ * Show a transient status toast, replacing any existing one (auto-removes
+ * after ~3.2s).
+ * @param {string} msg - message text
+ */
+
 function toast(msg){
   const old = $('.toast');
   if(old) old.remove();
@@ -799,6 +1037,11 @@ function toast(msg){
 /* ------------------------------------------------------------------ *
  * Wiring
  * ------------------------------------------------------------------ */
+/**
+ * Attach all event listeners: genre/tone/brief inputs, settings sheet,
+ * choices, keyboard shortcuts and the reader controls.
+ */
+
 function wire(){
   // genre + tone selection
   $('#genreGrid').addEventListener('click', (e) => {
@@ -820,6 +1063,11 @@ function wire(){
   });
 
   let saveTimer = 0;
+  /**
+   * Debounced save for free-text brief fields — avoids a localStorage write
+   * on every keystroke.
+   */
+
   const briefDebounce = () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 350);
@@ -958,6 +1206,11 @@ if(S.story && S.story.pages.length){
     const langFull = langBtn.querySelector('.lang-full');
     const langCode = langBtn.querySelector('.lang-code');
     const curFile = location.pathname.split('/').pop() || 'index.html';
+    /**
+     * Highlight the menu item matching the current page file and sync the
+     * button's full/code labels.
+     */
+
     const markLang = () => {
       langItems.forEach(li => {
         const on = li.dataset.value === curFile;
@@ -965,6 +1218,10 @@ if(S.story && S.story.pages.length){
         if (on) { langFull.textContent = li.dataset.full; langCode.textContent = li.dataset.code; }
       });
     };
+    /**
+     * Close the language dropdown menu.
+     */
+
     const closeLang = () => { langMenu.hidden = true; langBtn.setAttribute('aria-expanded', 'false'); };
     markLang();
     langBtn.addEventListener('click', e => {
@@ -979,6 +1236,11 @@ if(S.story && S.story.pages.length){
   }
 
   /* ---------- Share ---------- */
+  /**
+   * Share the current page via navigator.share, falling back to copying the
+   * URL to the clipboard with a toast confirmation.
+   */
+
   async function sharePage(){
     const data = { title: document.title, url: location.href };
     try {
@@ -1000,6 +1262,10 @@ if(S.story && S.story.pages.length){
   const contactStatus = document.getElementById('contactStatus');
   const cfSend = document.getElementById('cfSend');
 
+  /**
+   * Hide the contact dialog.
+   */
+
   function closeContact(){ if (contactSheet) contactSheet.hidden = true; }
   document.querySelectorAll('[data-contact-open]').forEach(btn => btn.addEventListener('click', () => {
     if (!contactSheet) return;
@@ -1014,6 +1280,12 @@ if(S.story && S.story.pages.length){
   if (contactForm) contactForm.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (cfSend.disabled) return;
+    /**
+     * Show the contact form's status line with ok/error styling.
+     * @param {string} msg - status text
+     * @param {boolean} ok - true for success styling, false for error
+     */
+
     const status = (msg, ok) => {
       contactStatus.hidden = false;
       contactStatus.textContent = msg;
