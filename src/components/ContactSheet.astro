@@ -1,0 +1,30 @@
+---
+import { translate } from '../lib/i18n.js';
+
+const { lang = 'en' } = Astro.props;
+const t = (key, vars) => translate(lang, key, vars);
+---
+
+<div class="sheet" id="contactSheet" hidden>
+  <div class="sheetBackdrop" data-close-contact></div>
+  <div class="sheetPanel contactPanel" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="sheetHead">
+      <h2 id="contactTitle" data-i18n="contact.title">{t('contact.title')}</h2>
+      <button class="closeBtn" type="button" data-close-contact aria-label="Close" title="Close">✕</button>
+    </div>
+    <form id="contactForm" novalidate>
+      <label class="cField"><span data-i18n="contact.name">{t('contact.name')}</span>
+        <input class="input" id="cfName" name="name" type="text" required maxlength="100" autocomplete="name" />
+      </label>
+      <label class="cField"><span data-i18n="contact.email">{t('contact.email')}</span>
+        <input class="input" id="cfEmail" name="email" type="email" required maxlength="200" autocomplete="email" />
+      </label>
+      <label class="cField"><span data-i18n="contact.message">{t('contact.message')}</span>
+        <textarea class="input" id="cfMessage" name="message" rows="5" required minlength="10" maxlength="5000"></textarea>
+      </label>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <button class="btn primary cSend" id="cfSend" type="submit"><span data-i18n="contact.send">{t('contact.send')}</span></button>
+      <p class="cStatus" id="contactStatus" role="status" hidden></p>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+---
+import Topbar from '../components/Topbar.astro';
+import SetupSection from '../components/SetupSection.astro';
+import ReaderSection from '../components/ReaderSection.astro';
+import Footer from '../components/Footer.astro';
+import SettingsSheet from '../components/SettingsSheet.astro';
+import ContactSheet from '../components/ContactSheet.astro';
+
+const { lang = 'en' } = Astro.props;
+---
+
+<Topbar lang={lang} />
+
+<main>
+  <SetupSection lang={lang} />
+  <ReaderSection lang={lang} />
+</main>
+
+<Footer lang={lang} />
+
+<SettingsSheet lang={lang} />
+<ContactSheet lang={lang} />
+
+<script>
+  import '../scripts/app.js';
+</script>

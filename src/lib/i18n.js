@@ -1,8 +1,10 @@
 // i18n.js — lightweight internationalization for Gamebook AI.
-// Each language lives in its own HTML file (index.html = English, zh.html,
-// hi.html, es.html, fr.html, id.html). The active dictionary is chosen from
-// <html lang>; missing keys fall back to English so a partial translation
-// never shows a raw key.
+// Each language lives on its own route (/, /zh/, /hi/, /vi/, ...). The active
+// dictionary is chosen from <html data-lang>; missing keys fall back to
+// English so a partial translation never shows a raw key.
+//
+// translate(lang, key, vars)  — used at build time by Astro pages/components
+// t(key, vars)                — used by app.js for JS-generated strings
 //
 // Two mechanisms:
 //   t('key', { vars })        — used by app.js for JS-generated strings
@@ -13,7 +15,13 @@
 // the English originals in GENRES/TONES are what get sent to the AI as
 // story seeds — the model always receives English instructions.
 
-const LANG = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
+function detectLang() {
+  if (typeof document === 'undefined') return 'en';
+  const code = document.documentElement.dataset.lang || (document.documentElement.lang || 'en').slice(0, 2);
+  return String(code).toLowerCase();
+}
+
+const LANG = detectLang();
 
 const STR = {
   en: {
@@ -1746,21 +1754,31 @@ const STR = {
   }
 };
 
-const dict = STR[LANG] || STR.en;
-
 /**
- * Translate a dictionary key for the page's language.
+ * Translate a dictionary key for an explicit language.
+ * @param {string} lang - language code (en, zh, hi, es, fr, id, pt, ru, ar, ja, ko, vn)
  * @param {string} key - dictionary key (e.g. 'nav.share')
  * @param {object} [vars] - optional {name} placeholder substitutions
  * @returns {string} translated string; falls back to English, then the key itself
  */
-export function t(key, vars) {
+export function translate(lang, key, vars) {
+  const dict = STR[lang] || STR.en;
   let s = dict[key] !== undefined ? dict[key] : STR.en[key];
   if (s === undefined) s = key;
   if (vars) {
     for (const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
   }
   return s;
+}
+
+/**
+ * Translate a dictionary key for the current page's language.
+ * @param {string} key - dictionary key (e.g. 'nav.share')
+ * @param {object} [vars] - optional {name} placeholder substitutions
+ * @returns {string} translated string
+ */
+export function t(key, vars) {
+  return translate(LANG, key, vars);
 }
 
 /**

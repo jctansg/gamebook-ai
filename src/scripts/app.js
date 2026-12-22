@@ -1,23 +1,20 @@
 /*
  * Gamebook AI / Wayfarer (gamebook-ai) — application logic
  *
- * ES module. Imports { t, applyStaticI18n } from ./i18n.js and translates the
- * static markup on boot. All user-facing strings go through t(); AI prompt
- * strings intentionally remain English.
+ * ES module. Imports { t } from ../lib/i18n.js. All user-facing strings go
+ * through t(); AI prompt strings intentionally remain English.
  *
  * BYOK: OpenAI-compatible endpoint configured in AI settings; API key,
  * config and the in-progress story persist in localStorage
  * ('gamebook-ai').
  * Deps: no CDN JS libraries — Google Fonts only.
  */
-import { t, applyStaticI18n } from './i18n.js';
-// Resolve the page's <html lang> to a language name for the reply directive.
-const AI_LANG_NAME={en:'English',zh:'Chinese',hi:'Hindi',es:'Spanish',fr:'French',id:'Indonesian',pt:'Portuguese',ru:'Russian',ar:'Arabic',ja:'Japanese',ko:'Korean',vn:'Vietnamese'}[(document.documentElement.lang||'en').slice(0,2).toLowerCase()]||'English';
+import { t } from '../lib/i18n.js';
+// Resolve the page's language code to a language name for the reply directive.
+const PAGE_LANG=(document.documentElement.dataset.lang||document.documentElement.lang||'en').slice(0,2).toLowerCase();
+const AI_LANG_NAME={en:'English',zh:'Chinese',hi:'Hindi',es:'Spanish',fr:'French',id:'Indonesian',pt:'Portuguese',ru:'Russian',ar:'Arabic',ja:'Japanese',ko:'Korean',vn:'Vietnamese',vi:'Vietnamese'}[PAGE_LANG]||'English';
 // Hidden system-prompt line that forces replies into the UI language.
 const AI_REPLY_LANG='LANGUAGE: Always write your entire reply in '+AI_LANG_NAME+'.';
-
-
-applyStaticI18n();
 
 (function(){
 'use strict';
@@ -1197,7 +1194,7 @@ if(S.story && S.story.pages.length){
   /* ---------- Language selector ---------- */
   // Custom dropdown: the button face swaps to a short code on small screens
   // via CSS, while the menu always lists full names. Each language is a
-  // separate HTML file, so picking one navigates to it.
+  // separate page, so picking one navigates to it.
   const langSelect = document.getElementById('langSelect');
   if (langSelect) {
     const langBtn = langSelect.querySelector('.lang-btn');
@@ -1205,15 +1202,15 @@ if(S.story && S.story.pages.length){
     const langItems = [...langMenu.querySelectorAll('li')];
     const langFull = langBtn.querySelector('.lang-full');
     const langCode = langBtn.querySelector('.lang-code');
-    const curFile = location.pathname.split('/').pop() || 'index.html';
+    const curLang = document.documentElement.dataset.lang || 'en';
     /**
-     * Highlight the menu item matching the current page file and sync the
-     * button's full/code labels.
+     * Highlight the menu item matching the current page language and sync
+     * the button's full/code labels.
      */
 
     const markLang = () => {
       langItems.forEach(li => {
-        const on = li.dataset.value === curFile;
+        const on = li.dataset.lang === curLang;
         li.setAttribute('aria-selected', on ? 'true' : 'false');
         if (on) { langFull.textContent = li.dataset.full; langCode.textContent = li.dataset.code; }
       });

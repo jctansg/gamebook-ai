@@ -1,0 +1,70 @@
+---
+import { translate } from '../lib/i18n.js';
+
+const { lang = 'en' } = Astro.props;
+const t = (key, vars) => translate(lang, key, vars);
+---
+
+<section id="setupView" class="setup">
+  <div class="hero">
+    <p class="eyebrow" data-i18n="hero.eyebrow">{t('hero.eyebrow')}</p>
+    <h1 data-i18n-html="hero.h1" set:html={t('hero.h1')}></h1>
+    <p class="lede" data-i18n="hero.lede">{t('hero.lede')}</p>
+    <ol class="steps">
+      <li><span>01</span><span data-i18n="step1">{t('step1')}</span></li>
+      <li><span>02</span><span data-i18n="step2">{t('step2')}</span></li>
+      <li><span>03</span><span data-i18n="step3">{t('step3')}</span></li>
+    </ol>
+    <p class="signature" data-i18n-html="signature" set:html={t('signature')}></p>
+  </div>
+
+  <form class="panel" id="setupForm" novalidate>
+    <div class="panelHead">
+      <span class="stepLabel" data-i18n-html="step.genre" set:html={t('step.genre')}></span>
+      <span class="stepLabel" id="genreName" data-i18n="genre.fantasy.name">{t('genre.fantasy.name')}</span>
+    </div>
+    <div class="genres" id="genreGrid" role="radiogroup" aria-label={t('genre.aria')} data-i18n-attr="aria-label:genre.aria"></div>
+
+    <div class="panelHead">
+      <span class="stepLabel" data-i18n-html="step.refine" set:html={t('step.refine')}></span>
+      <span class="stepLabel" data-i18n="step.optional">{t('step.optional')}</span>
+    </div>
+    <p class="sectionNote" data-i18n="section.note">{t('section.note')}</p>
+
+    <div class="field">
+      <label for="toneChips" data-i18n="field.tone">{t('field.tone')}</label>
+      <div class="chips" id="toneChips" role="group" aria-label={t('tone.aria')} data-i18n-attr="aria-label:tone.aria"></div>
+    </div>
+
+    <div class="twoCol">
+      <div class="field">
+        <label for="inpSetting" data-i18n-html="field.setting" set:html={t('field.setting')}></label>
+        <input class="input" id="inpSetting" type="text" maxlength="180" autocomplete="off" placeholder={t('inpSetting.ph')} data-i18n-attr="placeholder:inpSetting.ph" />
+      </div>
+      <div class="field">
+        <label for="inpProtagonist" data-i18n-html="field.protagonist" set:html={t('field.protagonist')}></label>
+        <input class="input" id="inpProtagonist" type="text" maxlength="180" autocomplete="off" placeholder={t('inpProtagonist.ph')} data-i18n-attr="placeholder:inpProtagonist.ph" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="inpInclude" data-i18n-html="field.include" set:html={t('field.include')}></label>
+      <textarea class="input" id="inpInclude" maxlength="400" placeholder={t('inpInclude.ph')} data-i18n-attr="placeholder:inpInclude.ph"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="selRating" data-i18n="field.rating">{t('field.rating')}</label>
+      <select class="input" id="selRating">
+        <option value="All ages" data-i18n="rating.all">{t('rating.all')}</option>
+        <option value="Teen (13+)" data-i18n="rating.teen">{t('rating.teen')}</option>
+        <option value="Mature themes, nothing explicit" data-i18n="rating.mature">{t('rating.mature')}</option>
+      </select>
+    </div>
+
+    <div class="beginRow">
+      <button class="btn primary" id="beginBtn" type="submit" data-i18n="begin.btn">{t('begin.btn')}</button>
+      <button class="btn ghost" id="setupSettings" type="button" data-i18n="setup.settings">{t('setup.settings')}</button>
+    </div>
+    <p class="fine" id="setupStatus"></p>
+  </form>
+</section>

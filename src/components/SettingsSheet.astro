@@ -1,0 +1,59 @@
+---
+import { translate } from '../lib/i18n.js';
+
+const { lang = 'en' } = Astro.props;
+const t = (key, vars) => translate(lang, key, vars);
+---
+
+<div class="sheet" id="settingsSheet" hidden>
+  <div class="sheetBackdrop" data-close-settings></div>
+  <form class="sheetPanel" id="settingsForm" novalidate aria-labelledby="settingsTitle">
+    <div class="sheetHead">
+      <div>
+        <h2 id="settingsTitle" data-i18n="settings.title">{t('settings.title')}</h2>
+        <p data-i18n="settings.sub">{t('settings.sub')}</p>
+      </div>
+      <button class="closeBtn" type="button" data-close-settings aria-label={t('settings.closeAria')} data-i18n-attr="aria-label:settings.closeAria">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="cfgUrl"><span data-i18n="settings.url">{t('settings.url')}</span> <span>https://…</span></label>
+      <input class="input" id="cfgUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1" />
+      <p class="hintLine"><span data-i18n="settings.resolved">{t('settings.resolved')}</span> <code id="cfgResolved">—</code></p>
+    </div>
+
+    <div class="field">
+      <label for="cfgKey"><span data-i18n="settings.key">{t('settings.key')}</span> <span data-i18n="settings.keyNote">{t('settings.keyNote')}</span></label>
+      <div class="keyRow">
+        <input class="input" id="cfgKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…" />
+        <button class="btn ghost tiny" id="toggleKey" type="button" data-i18n="settings.show">{t('settings.show')}</button>
+      </div>
+      <p class="hintLine" data-i18n="settings.keyHint">{t('settings.keyHint')}</p>
+    </div>
+
+    <div class="field">
+      <label for="cfgModel"><span data-i18n="settings.model">{t('settings.model')}</span> <span data-i18n="settings.modelNote">{t('settings.modelNote')}</span></label>
+      <div class="keyRow">
+        <input class="input" id="cfgModel" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-4o-mini" />
+        <button class="btn ghost tiny" id="fetchModels" type="button" data-i18n="settings.list">{t('settings.list')}</button>
+      </div>
+      <div class="modelChips" id="modelChips" hidden></div>
+    </div>
+
+    <div class="field">
+      <label for="cfgTemp"><span data-i18n="settings.temp">{t('settings.temp')}</span> <span data-i18n="settings.tempNote">{t('settings.tempNote')}</span></label>
+      <div class="sliderRow">
+        <input id="cfgTemp" type="range" min="0" max="1.5" step="0.05" value="0.9" />
+        <span class="sliderVal" id="cfgTempVal">0.90</span>
+      </div>
+    </div>
+
+    <div class="sheetFoot">
+      <button class="btn ghost" id="testConn" type="button" data-i18n="settings.test">{t('settings.test')}</button>
+      <button class="btn primary" type="submit" data-i18n="settings.save">{t('settings.save')}</button>
+      <div class="testResult" id="testResult"></div>
+    </div>
+
+    <p class="privacy" data-i18n-html="settings.privacy" set:html={t('settings.privacy')}></p>
+  </form>
+</div>

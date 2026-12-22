@@ -1,0 +1,59 @@
+---
+import { translate } from '../lib/i18n.js';
+import { LANGS, localeOf, localizedHref } from '../lib/locales.js';
+
+const { lang = 'en' } = Astro.props;
+const t = (key, vars) => translate(lang, key, vars);
+const current = localeOf(lang);
+---
+
+<header class="topbar">
+  <div class="bar">
+    <div class="brand">
+      <span class="sigil" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/><path d="M19.3 0.7l1.1 3.3 3.3 1.1-3.3 1.1-1.1 3.3-1.1-3.3-3.3-1.1 3.3-1.1z" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span>
+        <span class="brandName">Gamebook AI</span>
+      </span>
+    </div>
+    <div class="barRight">
+      <button class="statusPill" id="statusPill" type="button" title={t('status.pillTitle')} data-i18n-attr="title:status.pillTitle">
+        <i></i><span id="statusText">{t('status.endpointNeeded')}</span>
+      </button>
+      <button class="btn primary tiny connectBtn" id="connectBtn" type="button" hidden>
+        <svg class="connectIco" viewBox="5 1 14 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+        <span class="connectTxt" data-i18n="connect.btn">{t('connect.btn')}</span><span class="connectShort">AI</span>
+      </button>
+      <div class="lang-select" id="langSelect">
+        <button class="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="lang-full">{current.label}</span><span class="lang-code">{current.short}</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="lang-menu" role="listbox" hidden>
+          {LANGS.map((l) => (
+            <li
+              role="option"
+              data-value={localizedHref(l.code)}
+              data-lang={l.code}
+              data-full={l.label}
+              data-code={l.short}
+              aria-selected={l.code === lang ? 'true' : 'false'}
+            >{l.label}</li>
+          ))}
+        </ul>
+      </div>
+      <button class="shareBtn" id="shareBtn" type="button" data-i18n-attr="aria-label:nav.share;title:nav.share" aria-label={t('nav.share')} title={t('nav.share')}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span class="shareTxt" data-i18n="nav.share">{t('nav.share')}</span>
+      </button>
+      <button class="iconBtn" id="themeBtn" type="button" aria-label={t('theme.toLight')} title={t('theme.toLight')} data-i18n-attr="aria-label:theme.toLight;title:theme.toLight">
+        <svg class="iconSun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4L7 7M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="iconMoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 019.5 4a8.3 8.3 0 1010.5 10.5z"/></svg>
+      </button>
+      <button class="iconBtn" id="settingsBtn" type="button" aria-label={t('settings.aria')} title={t('settings.aria')} data-i18n-attr="aria-label:settings.aria;title:settings.aria" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+      </button>
+    </div>
+  </div>
+</header>

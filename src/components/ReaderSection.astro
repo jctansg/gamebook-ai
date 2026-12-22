@@ -1,0 +1,48 @@
+---
+import { translate } from '../lib/i18n.js';
+
+const { lang = 'en' } = Astro.props;
+const t = (key, vars) => translate(lang, key, vars);
+---
+
+<section id="readerView" class="readerWrap" hidden>
+  <div class="readerBar">
+    <button class="miniBtn" id="backBtn" type="button" data-i18n="back.btn">{t('back.btn')}</button>
+    <div class="barMeta">
+      <span id="readerGenre" data-i18n="genre.fantasy.name">{t('genre.fantasy.name')}</span>
+      <span class="dot">·</span>
+      <span id="pageCount">{t('page.count', { n: 1 })}</span>
+    </div>
+    <button class="miniBtn" id="newBtn" type="button" data-i18n="new.btn">{t('new.btn')}</button>
+  </div>
+
+  <div class="choiceEcho" id="choiceEcho" hidden></div>
+
+  <article class="page" aria-label={t('page.aria')} data-i18n-attr="aria-label:page.aria">
+    <div class="pageHead">
+      <span class="pageKicker" id="pageKicker">{t('genre.fantasy.name') + t('reader.opening')}</span>
+      <svg class="pageOrn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.3 7.3 7.2 2.3-7.2 2.3L12 21.6l-2.3-7.3-7.2-2.3 7.2-2.3z"/></svg>
+    </div>
+    <h2 class="pageTitle" id="pageTitle" hidden></h2>
+    <div class="prose" id="prose" aria-live="polite"></div>
+  </article>
+
+  <div class="writer" id="writer" hidden>
+    <span class="pulse" aria-hidden="true"></span>
+    <span class="writerText" id="writerText" data-i18n="writer.next">{t('writer.next')}</span>
+    <button class="miniBtn" id="stopBtn" type="button" data-i18n="stop.btn">{t('stop.btn')}</button>
+  </div>
+
+  <div class="banner" id="banner" hidden>
+    <p id="bannerText"></p>
+    <button class="btn tiny" id="retryBtn" type="button" data-i18n="banner.retry">{t('banner.retry')}</button>
+  </div>
+
+  <div class="choices" id="choices" hidden>
+    <div class="choicesHead">
+      <h3 data-i18n="choices.title">{t('choices.title')}</h3>
+      <span id="choicesHint" data-i18n="choices.hintStatic">{t('choices.hintStatic')}</span>
+    </div>
+    <div class="options" id="options"></div>
+  </div>
+</section>

@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { translate } from '../lib/i18n.js';
+
+const t = (key, vars) => translate('en', key, vars);
+const home = `${import.meta.env.BASE_URL}`;
+---
+
+<Base lang="en">
+  <main>
+    <section class="setup">
+      <div class="hero">
+        <p class="eyebrow">404</p>
+        <h1>This page is <em>not in the story.</em></h1>
+        <p class="lede">The page you asked for does not exist. Go back to the start and begin a new adventure.</p>
+        <p><a class="btn primary" href={home}>{t('begin.btn')}</a></p>
+      </div>
+    </section>
+  </main>
+</Base>
